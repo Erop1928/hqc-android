@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="change-hub"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/server_change">
+        <intent
+            android:action="one.hqc.app.CHANGE_HUB"
+            android:targetPackage="one.hqc.app"
+            android:targetClass="one.hqc.app.MainActivity" />
+    </shortcut>
+</shortcuts>

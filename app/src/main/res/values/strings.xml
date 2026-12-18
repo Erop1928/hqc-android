@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">hqc</string>
+    <string name="server_title">Hub address</string>
+    <string name="server_hint">https://hqc.example.com</string>
+    <string name="server_ok">Connect</string>
+    <string name="server_change">Change hub</string>
+    <string name="sign_in">Sign in</string>
+    <string name="sign_in_failed">Sign-in failed: %1$s</string>
+    <string name="sign_in_unavailable">The hub has no native sign-in (HQC_NATIVE_SIGN_IN=1); signing in inside the app.</string>
+    <string name="gallery">Gallery</string>
+    <string name="camera">Camera</string>
+    <string name="video">Video</string>
+    <string name="files">Files</string>
+    <string name="clipboard">Clipboard</string>
+    <string name="attach_n">Attach %1$d</string>
+    <string name="allow_photos">Allow access to photos and videos</string>
+    <string name="more_photos">Pick more photos</string>
+    <string name="no_composer">Open a session: the files go into its input</string>
+    <string name="attaching">Attaching %1$d…</string>
+    <string name="downloading">Downloading %1$s…</string>
+    <string name="saved_to_downloads">Saved to Downloads: %1$s</string>
+    <string name="open_failed">Could not open the file: %1$s</string>
+    <string name="no_app">No app opens this file</string>
+    <string name="open_with">Open with</string>
+    <string name="retry">Retry</string>
+    <string name="cancel">Cancel</string>
+    <string name="undo">Undo</string>
+    <string name="done">Done</string>
+    <string name="rotate">Rotate</string>
+    <string name="reset">Reset</string>
+    <string name="crop">Crop</string>
+    <string name="brush">Draw</string>
+    <string name="arrow">Arrow</string>
+    <string name="oval">Circle</string>
+    <string name="text">Text</string>
+    <string name="edit">Edit</string>
+    <string name="edited">Edited</string>
+    <string name="attach">Attach</string>
+    <string name="select">Select</string>
+    <string name="picked_n">%1$d selected</string>
+    <string name="quote">Quote</string>
+    <string name="quote_missed">Select text in a message to quote it</string>
+    <string name="notices">Notices</string>
+    <string name="notices_about">A session finished, or an agent asks for permission or a question</string>
+</resources>

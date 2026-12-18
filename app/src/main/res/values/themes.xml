@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Hqc" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+        <item name="colorPrimary">@color/accent</item>
+        <item name="bottomSheetDialogTheme">@style/Theme.Hqc.Sheet</item>
+    </style>
+    <style name="Theme.Hqc.Sheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Hqc.SheetStyle</item>
+        <item name="android:windowSoftInputMode">adjustNothing</item>
+    </style>
+    <style name="Hqc.SheetStyle" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/sheet</item>
+    </style>
+    <style name="Theme.Hqc.Editor" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="colorPrimary">@color/accent</item>
+    </style>
+</resources>

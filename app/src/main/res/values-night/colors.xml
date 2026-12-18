@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page">#FF0F1115</color>
+    <color name="sheet">#FF17191E</color>
+    <color name="tile">#FF262A31</color>
+    <color name="text">#FFE8EAEE</color>
+    <color name="accent">#FF2AABEE</color>
+    <color name="muted">#40FFFFFF</color>
+    <color name="muted_text">#FF9AA0AA</color>
+</resources>

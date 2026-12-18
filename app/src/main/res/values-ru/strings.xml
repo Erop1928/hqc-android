@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_title">Адрес хаба</string>
+    <string name="server_ok">Подключиться</string>
+    <string name="server_change">Сменить хаб</string>
+    <string name="sign_in">Войти</string>
+    <string name="sign_in_failed">Не удалось войти: %1$s</string>
+    <string name="sign_in_unavailable">На хабе нет нативного входа (HQC_NATIVE_SIGN_IN=1); вход внутри приложения.</string>
+    <string name="gallery">Галерея</string>
+    <string name="camera">Камера</string>
+    <string name="video">Видео</string>
+    <string name="files">Файлы</string>
+    <string name="clipboard">Буфер</string>
+    <string name="attach_n">Прикрепить %1$d</string>
+    <string name="allow_photos">Разрешить доступ к фото и видео</string>
+    <string name="more_photos">Выбрать ещё фото</string>
+    <string name="no_composer">Откройте сессию: файлы попадут в её поле ввода</string>
+    <string name="attaching">Прикрепляю %1$d…</string>
+    <string name="downloading">Скачиваю %1$s…</string>
+    <string name="saved_to_downloads">Сохранено в Загрузки: %1$s</string>
+    <string name="open_failed">Не удалось открыть файл: %1$s</string>
+    <string name="no_app">Нет приложения для этого файла</string>
+    <string name="open_with">Открыть в</string>
+    <string name="retry">Повторить</string>
+    <string name="cancel">Отмена</string>
+    <string name="undo">Отменить</string>
+    <string name="done">Готово</string>
+    <string name="rotate">Повернуть</string>
+    <string name="reset">Сбросить</string>
+    <string name="crop">Обрезать</string>
+    <string name="brush">Рисовать</string>
+    <string name="arrow">Стрелка</string>
+    <string name="oval">Круг</string>
+    <string name="text">Текст</string>
+    <string name="edit">Изменить</string>
+    <string name="edited">Изменено</string>
+    <string name="attach">Прикрепить</string>
+    <string name="select">Выбрать</string>
+    <string name="picked_n">Выбрано: %1$d</string>
+    <string name="quote">Цитировать</string>
+    <string name="quote_missed">Выделите текст в сообщении, чтобы процитировать</string>
+    <string name="notices">Уведомления</string>
+    <string name="notices_about">Сессия закончила работу, агент просит разрешения или задаёт вопрос</string>
+</resources>
