@@ -307,6 +307,7 @@ class MainActivity : AppCompatActivity() {
                 if (!hub.owns(url)) return
                 pageReady = true
                 view.evaluateJavascript(THEME_WATCH, null)
+                view.evaluateJavascript(OPEN_BUTTONS, null)
                 offerNotices()
                 if (waiting.isNotEmpty()) {
                     val items = ArrayList(waiting)
@@ -569,6 +570,12 @@ class MainActivity : AppCompatActivity() {
     private fun download(url: String, disposition: String?, mime: String?) {
         val uri = Uri.parse(url)
         if (uri.scheme != "http" && uri.scheme != "https") return
+        // The app's own Open on a file the client only downloads: the download it starts opens.
+        if (System.currentTimeMillis() < openNextUntil) {
+            openNextUntil = 0
+            openFile(url)
+            return
+        }
         io.execute {
             try {
                 fetch(url, disposition, mime) { name, type, input ->
@@ -658,7 +665,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** What the page calls: `window.hqcAndroid`. */
+    /** Until when the next download is an Open (the app's button, [OPEN_BUTTONS]). */
+    @Volatile private var openNextUntil = 0L
+
     inner class Bridge {
+        /** The app's Open was pressed: the download the page starts next opens the file instead. */
+        @JavascriptInterface
+        fun openNext() {
+            openNextUntil = System.currentTimeMillis() + 15_000
+        }
+
         /** The page's `theme-color`: the colour of the bars behind the status and navigation icons. */
         @JavascriptInterface
         fun themeColor(css: String) {
@@ -714,6 +730,38 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_SESSION = "session"
 
         /** Reports the page's `theme-color` now and on every change of it. */
+        /** An Open button on every attachment the client only offers to download (a PDF, a video,
+         *  an archive): the app opens any file in the app for its type, which a browser tab cannot.
+         *  It presses the card's Download after telling the app to open what comes. */
+        private val OPEN_BUTTONS = """
+            (() => {
+              if (window.__hqcOpenButtons) return;
+              window.__hqcOpenButtons = true;
+              const add = () => {
+                for (const row of document.querySelectorAll('.card-attachment .attachment-buttons')) {
+                  if (row.classList.contains('attachment-audio-row')) continue;
+                  const buttons = [...row.querySelectorAll('button')];
+                  if (buttons.some((b) => b.textContent.trim() === 'Open')) continue;
+                  const download = buttons.find((b) => b.textContent.trim() === 'Download');
+                  if (!download) continue;
+                  const open = document.createElement('button');
+                  open.type = 'button';
+                  open.className = 'btn btn-small hqc-native-open';
+                  open.textContent = 'Open';
+                  open.addEventListener('click', () => { window.hqcAndroid.openNext(); download.click(); });
+                  row.appendChild(open);
+                }
+              };
+              add();
+              let queued = false;
+              new MutationObserver(() => {
+                if (queued) return;
+                queued = true;
+                requestAnimationFrame(() => { queued = false; add(); });
+              }).observe(document.body, { childList: true, subtree: true });
+            })()
+        """
+
         private val THEME_WATCH = """
             (() => {
               if (window.__hqcThemeWatch) return;

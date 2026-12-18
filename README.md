@@ -21,7 +21,8 @@ native parts where a browser tab on a phone falls short:
 - **The keyboard's images.** An image or GIF that Gboard inserts (from its clipboard or its
   stickers) becomes an attachment.
 - **Attachments.** Open fetches the file with the page's sign-in and opens it in the app for its
-  type (a PDF viewer, the video player); an HTML page opens in the browser. Download saves the
+  type (a PDF viewer, the video player); an HTML page opens in the browser. A file the client only
+  offers to download (a PDF, a video, an archive) gets an Open of the app's own. Download saves the
   file into Downloads under the name the hub gives it.
 - **Quote** in the text selection menu: the selected text of a message goes into the input as a
   quote, as the right-click menu's Quote does on a computer.
