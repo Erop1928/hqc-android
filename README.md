@@ -1,6 +1,7 @@
 # hqc for Android
 
-A native Android app that shows the hqc web client in a WebView, as `macos/` does on a Mac, with
+A native Android app that shows the [hqc](https://github.com/DrZlo13/HQC) web client in a WebView,
+as hqc's `macos/` app does on a Mac, with
 native parts where a browser tab on a phone falls short:
 
 - **Media panel.** The client's attach button opens a panel the height of the keyboard with a
@@ -26,12 +27,12 @@ native parts where a browser tab on a phone falls short:
   file into Downloads under the name the hub gives it.
 - **Quote** in the text selection menu: the selected text of a message goes into the input as a
   quote, as the right-click menu's Quote does on a computer.
-- **Notices** over Firebase Cloud Messaging (SPEC §16, `/api/push/fcm`): a session finished, or
+- **Notices** over Firebase Cloud Messaging (hqc's SPEC §16, `/api/push/fcm`): a session finished, or
   an agent asks for permission or a question. The app registers its FCM token and a key of its
   own with the hub, which seals each notice with that key (Google carries only ciphertext); the
   app opens it, shows it unless that session is on the screen, and a tap opens the session. The
-  hub needs `HQC_FCM_CREDENTIALS_FILE` (RUNBOOK §1.10).
-- **Sign-in** through the hub's native sign-in (SPEC §6, `/api/native/login`, the hub needs
+  hub needs `HQC_FCM_CREDENTIALS_FILE` (hqc's RUNBOOK §1.10).
+- **Sign-in** through the hub's native sign-in (hqc's SPEC §6, `/api/native/login`, the hub needs
   `HQC_NATIVE_SIGN_IN=1`): the identity provider's page opens in a Custom Tab, since Google
   refuses a sign-in inside a WebView, and the credential comes back through `hqc-app://signed-in`
   into the WebView's cookies. Behind an OIDC proxy that forwards no cookie (only a bearer token)
