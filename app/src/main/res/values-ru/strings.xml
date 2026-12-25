@@ -50,7 +50,7 @@
     <string name="agent_no_session">Откройте чат сессии, которой дать телефон</string>
     <string name="agent_given">Телефон передан этой сессии</string>
     <string name="agent_give_failed">Не удалось сообщить сессии: проверьте связь с хабом</string>
-    <string name="agent_grant_message">[phone] Даю тебе свой телефон. Возьми его через phone_attach (code: \"%1$s\"), затем phone_screen, чтобы увидеть экран. Если инструментов phone_* нет, сервер телефона добавили в хаб после старта этой сессии: скажи мне перезапустить сессию.</string>
+    <string name="agent_grant_message">[phone] Даю тебе свой телефон. Возьми его через phone_attach (code: \"%1$s\"), затем phone_screen, чтобы увидеть экран; когда задача решена, верни его через phone_release. Если инструментов phone_* нет, сервер телефона добавили в хаб после старта этой сессии: скажи мне перезапустить сессию.</string>
     <string name="agent_attached">Агент взял телефон</string>
     <string name="agent_running">Агент</string>
     <string name="agent_paused">Пауза</string>
@@ -65,4 +65,7 @@
     <string name="agent_you">Вы: %1$s</string>
     <string name="agent_send_failed">Не отправлено: нет связи с хабом</string>
     <string name="agent_asks">Агент спрашивает в чате</string>
+    <string name="agent_phone">Телефон</string>
+    <string name="agent_unfold">Показать карточку агента</string>
+    <string name="agent_released">Агент закончил и вернул телефон</string>
 </resources>

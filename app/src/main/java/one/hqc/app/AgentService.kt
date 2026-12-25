@@ -70,6 +70,9 @@ class AgentService : AccessibilityService() {
     /** Runs one call of phone-mcp, on [Agent]'s thread. */
     fun run(tool: String, args: JSONObject): Agent.Result {
         args.optString("note").takeIf { it.isNotBlank() }?.let { note(it) }
+        if (tool in ACTING && !(tool == "phone_key" && args.optString("key") in LEAVING)) {
+            guarded()?.let { return Agent.Result(refusal(it), error = true) }
+        }
         return when (tool) {
             "phone_attach" -> attach()
             "phone_screen" -> screen(args.optBoolean("screenshot", true))
@@ -94,6 +97,41 @@ class AgentService : AccessibilityService() {
         return Rect(0, 0, m.widthPixels, m.heightPixels)
     }
 
+    /**
+     * Why the agent may not act now, or null: hqc itself is on the screen, or the hub in a
+     * browser. There it is signed in as the owner and could allow its own requests or switch its
+     * session to allow everything, on its own or led by a text on some page.
+     */
+    private fun guarded(): String? {
+        val host = Agent.origin?.let { Uri.parse(it).host }
+        for (w in windows) {
+            if (w.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY || w.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD) continue
+            val r = w.root ?: continue
+            if (r.packageName == packageName) return "hqc is on the screen"
+            if (host != null && w.type == AccessibilityWindowInfo.TYPE_APPLICATION && mentions(r, host, intArrayOf(0))) return "the hub ($host) is open on the screen"
+        }
+        return null
+    }
+
+    private fun mentions(n: AccessibilityNodeInfo, host: String, seen: IntArray): Boolean {
+        if (++seen[0] > 800) return false
+        if (n.text?.contains(host, ignoreCase = true) == true || n.contentDescription?.contains(host, ignoreCase = true) == true) return true
+        for (i in 0 until n.childCount) {
+            val c = n.getChild(i) ?: continue
+            if (mentions(c, host, seen)) return true
+        }
+        return false
+    }
+
+    private fun refusal(why: String) =
+        "Refused: $why. The agent never acts in hqc or on the hub; leave with phone_key home or back, or phone_open another app."
+
+    /** The agent let the phone go (phone_release): what it says it did, for the owner. */
+    fun released(summary: String) {
+        val t = summary.trim().ifEmpty { getString(R.string.agent_released) }
+        android.widget.Toast.makeText(this, t.take(300), android.widget.Toast.LENGTH_LONG).show()
+    }
+
     private fun front(): String = rootInActiveWindow?.packageName?.toString() ?: "?"
 
     private fun attach(): Agent.Result {
@@ -107,7 +145,8 @@ class AgentService : AccessibilityService() {
     private fun screen(withShot: Boolean): Agent.Result {
         val image = if (withShot) shot() else null
         val tree = tree()
-        return Agent.Result(tree, image = image)
+        val warn = guarded()?.let { refusal(it).replaceFirst("Refused", "Actions are refused here") + "\n" } ?: ""
+        return Agent.Result(warn + tree, image = image)
     }
 
     /** A JPEG of the screen without the overlay, 720 px wide, base64; sets [scale]. */
@@ -362,6 +401,10 @@ class AgentService : AccessibilityService() {
             url.isNotEmpty() -> Intent(Intent.ACTION_VIEW, Uri.parse(url))
             else -> return Agent.Result("give package or url", error = true)
         }
+        val target = intent.resolveActivity(packageManager)?.packageName
+        val host = Agent.origin?.let { Uri.parse(it).host }
+        if (pkg == packageName || target == packageName) return Agent.Result(refusal("that opens hqc"), error = true)
+        if (host != null && url.isNotEmpty() && Uri.parse(url).host.equals(host, ignoreCase = true)) return Agent.Result(refusal("that opens the hub"), error = true)
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching { startActivity(intent); settled("opened ${pkg.ifEmpty { url }}", 1500) }
             .getOrElse { Agent.Result("could not open: ${it.message}", error = true) }
@@ -383,5 +426,12 @@ class AgentService : AccessibilityService() {
             }
         }
         return Agent.Result("no change in $ms ms. In front: ${front()}.")
+    }
+
+    companion object {
+        /** The tools that change something on the phone. */
+        private val ACTING = setOf("phone_tap", "phone_type", "phone_scroll", "phone_swipe", "phone_key", "phone_open")
+        /** Keys that only leave the screen, allowed even over hqc. */
+        private val LEAVING = setOf("back", "home")
     }
 }

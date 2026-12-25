@@ -76,7 +76,7 @@ class AgentOverlay(private val service: AgentService) {
     }
     private val pause = button(R.drawable.ic_pause, R.string.agent_pause) { Agent.pause(!Agent.paused) }
     private val stop = button(R.drawable.ic_stop, R.string.agent_stop) { Agent.stop() }
-    private val fold = button(R.drawable.ic_fold, R.string.agent_fold) { folded = !folded; layout() }
+    private val fold = button(R.drawable.ic_fold, R.string.agent_fold) { setFolded(true) }
     private val revoke = button(R.drawable.ic_close, R.string.agent_revoke) { Agent.revoke(service) }
     private val input = EditText(service).apply {
         hint = service.getString(R.string.agent_type_hint)
@@ -126,12 +126,41 @@ class AgentOverlay(private val service: AgentService) {
             }
         }
     }
+    /** The card folded: a small round button at the screen's edge; a tap unfolds it. */
+    private val bubbleRing = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xE6202124.toInt()); setStroke(dp(3), Color.GREEN) }
+    private val bubble: ImageButton = ImageButton(service).apply {
+        setImageResource(R.drawable.ic_phone)
+        setColorFilter(Color.WHITE)
+        background = bubbleRing
+        elevation = dp(6).toFloat()
+        contentDescription = service.getString(R.string.agent_unfold)
+        setPadding(dp(10), dp(10), dp(10), dp(10))
+        var startY = 0f
+        var startParam = 0
+        var moved = false
+        setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { startY = e.rawY; startParam = params.y; moved = false }
+                MotionEvent.ACTION_MOVE -> {
+                    if (Math.abs(e.rawY - startY) > dp(6)) moved = true
+                    if (moved) {
+                        params.y = (startParam + (e.rawY - startY)).toInt().coerceAtLeast(0)
+                        if (shown) wm.updateViewLayout(root, params)
+                    }
+                }
+                MotionEvent.ACTION_UP -> if (!moved) setFolded(false)
+            }
+            true
+        }
+    }
     private val root: LinearLayout = LinearLayout(service).apply {
         setPadding(dp(8), 0, dp(8), 0)
         addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        addView(bubble, LinearLayout.LayoutParams(dp(48), dp(48)))
     }
 
-    private var folded = false
+    private val prefs = service.getSharedPreferences("agent_overlay", android.content.Context.MODE_PRIVATE)
+    private var folded = prefs.getBoolean("folded", false)
     private var drafting = false
     private var noteText = ""
     private var sayText = ""
@@ -186,9 +215,25 @@ class AgentOverlay(private val service: AgentService) {
         if (on) { input.requestFocus(); imm.showSoftInput(input, 0) } else imm.hideSoftInputFromWindow(input.windowToken, 0)
     }
 
+    private fun setFolded(on: Boolean) {
+        if (folded == on) return
+        folded = on
+        prefs.edit().putBoolean("folded", on).apply()
+        if (on) focusable(false)
+        layout()
+    }
+
     private fun layout() {
-        body.visibility = if (folded || body.text.isNullOrEmpty()) View.GONE else View.VISIBLE
-        (input.parent as View).visibility = if (folded) View.GONE else View.VISIBLE
+        card.visibility = if (folded) View.GONE else View.VISIBLE
+        bubble.visibility = if (folded) View.VISIBLE else View.GONE
+        body.visibility = if (body.text.isNullOrEmpty()) View.GONE else View.VISIBLE
+        val w = if (folded) WindowManager.LayoutParams.WRAP_CONTENT else WindowManager.LayoutParams.MATCH_PARENT
+        val g = if (folded) Gravity.TOP or Gravity.END else Gravity.TOP
+        if (params.width != w || params.gravity != g) {
+            params.width = w
+            params.gravity = g
+            if (shown) wm.updateViewLayout(root, params)
+        }
     }
 
     /** Shows, hides and refreshes the card from [Agent]'s state. */
@@ -210,6 +255,7 @@ class AgentOverlay(private val service: AgentService) {
             else -> 0xFF4CAF50.toInt() to service.getString(R.string.agent_running)
         }
         (dot.background as GradientDrawable).setColor(color)
+        bubbleRing.setStroke(dp(3), color)
         status.text = if (noteText.isNotEmpty() && Agent.connected) "$state · $noteText" else state
         pause.setImageResource(if (Agent.paused) R.drawable.ic_play else R.drawable.ic_pause)
         pause.contentDescription = service.getString(if (Agent.paused) R.string.agent_resume else R.string.agent_pause)
@@ -220,7 +266,8 @@ class AgentOverlay(private val service: AgentService) {
 
     fun note(text: String) { noteText = text.take(120); update() }
 
-    fun say(text: String) { sayText = text.take(600); sayAt = System.currentTimeMillis(); update() }
+    /** What the agent wants read on the phone: the card unfolds for it. */
+    fun say(text: String) { sayText = text.take(600); sayAt = System.currentTimeMillis(); setFolded(false); update() }
 
     /** Out of the screenshot. */
     fun hide(on: Boolean) { root.visibility = if (on) View.INVISIBLE else View.VISIBLE }
@@ -268,16 +315,18 @@ class AgentOverlay(private val service: AgentService) {
         }
         val events = r.optJSONArray("events") ?: return
         var text: String? = null
+        var asks = false
         for (i in 0 until events.length()) {
             val e = events.getJSONObject(i)
             lastSeq = maxOf(lastSeq, e.optLong("seq"))
             val p = e.optJSONObject("payload") ?: e
             when (e.optString("type")) {
                 "agent.message" -> p.optString("text").takeIf { it.isNotBlank() }?.let { text = it }
-                "clarify.request" -> text = service.getString(R.string.agent_asks)
+                "clarify.request" -> { text = service.getString(R.string.agent_asks); asks = true }
             }
         }
         val t = text ?: return
+        if (asks) setFolded(false)
         // A phone_say of the last few seconds stays: it is what the agent wants read on the phone.
         if (System.currentTimeMillis() - sayAt < 8000) return
         sayText = t.replace(Regex("[*_`#>]+"), "").trim().take(600)

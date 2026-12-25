@@ -25,7 +25,10 @@ import java.util.concurrent.TimeUnit
 object Agent {
     private const val TAG = "hqc-agent"
     private val main = Handler(Looper.getMainLooper())
+    /** The calls of phone-mcp, one at a time. */
     private val io = Executors.newSingleThreadExecutor()
+    /** The owner's requests to the hub (Stop, a message): never behind a call that waits. */
+    private val net = Executors.newCachedThreadPool()
     private val http = OkHttpClient.Builder()
         .pingInterval(20, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
@@ -54,10 +57,12 @@ object Agent {
     private fun changed() = main.post { onChange() }
 
     /**
-     * Gives the phone to [sessionId] on [hubOrigin]: a new one-time code, sent to phone-mcp and
-     * posted into the session for its agent, which takes the phone with it.
+     * Gives the phone to [sessionId] on [hubOrigin]: a new one-time code, sent to phone-mcp, and
+     * the message with it for the session's agent, which takes the phone with it. [post]: the app
+     * sends the message itself; else [done] gets its text for the composer, where the owner adds
+     * the task and sends it.
      */
-    fun grant(context: Context, hubOrigin: String, sessionId: String, done: (Boolean) -> Unit) {
+    fun grant(context: Context, hubOrigin: String, sessionId: String, post: Boolean = true, done: (Boolean, String) -> Unit) {
         val c = (0 until 6).map { SecureRandom().nextInt(10) }.joinToString("")
         session = sessionId
         origin = hubOrigin
@@ -65,13 +70,24 @@ object Agent {
         paused = false
         context.getSharedPreferences("agent", Context.MODE_PRIVATE).edit()
             .putString("session", sessionId).putString("origin", hubOrigin).putString("code", c).apply()
-        connect()
+        val sent = ws
+        if (sent != null && connected) sendGrant(sent) else connect()
         val text = context.getString(R.string.agent_grant_message, c)
-        post(hubOrigin, "/api/sessions/$sessionId/input",
-            JSONObject().put("text", text).put("artifact_ids", org.json.JSONArray()).put("client_op_id", UUID.randomUUID().toString())) { ok ->
-            main.post { done(ok) }
+        if (post) {
+            post(hubOrigin, "/api/sessions/$sessionId/input",
+                JSONObject().put("text", text).put("artifact_ids", org.json.JSONArray()).put("client_op_id", UUID.randomUUID().toString())) { ok ->
+                main.post { done(ok, text) }
+            }
+        } else {
+            done(true, text)
         }
         changed()
+    }
+
+    private fun sendGrant(socket: WebSocket) {
+        val s = session ?: return
+        val c = code ?: return
+        socket.send(JSONObject().put("type", "grant").put("session_id", s).put("code", c).toString())
     }
 
     /** Takes the phone back. */
@@ -138,9 +154,7 @@ object Agent {
                 webSocket.send(JSONObject().put("type", "hello").put("info", JSONObject()
                     .put("model", "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
                     .put("android", android.os.Build.VERSION.RELEASE)).toString())
-                val s = session
-                val c = code
-                if (s != null && c != null) webSocket.send(JSONObject().put("type", "grant").put("session_id", s).put("code", c).toString())
+                sendGrant(webSocket)
                 Log.i(TAG, "linked")
                 changed()
             }
@@ -180,6 +194,10 @@ object Agent {
     class Result(val text: String, val error: Boolean = false, val image: String? = null)
 
     private fun call(tool: String, args: JSONObject): Result {
+        if (tool == "phone_release") {
+            main.post { service?.let { sv -> sv.released(args.optString("summary")); revoke(sv) } }
+            return Result("Released: the phone is the owner's again.")
+        }
         val s = service ?: return Result("The phone's accessibility service is off: ask the owner to turn on hqc in Settings → Accessibility.", error = true)
         if (paused && tool != "phone_say" && tool != "phone_attach") {
             return Result("Paused by the owner on the phone. Wait for their message; do not retry.", error = true)
@@ -190,7 +208,7 @@ object Agent {
     /** A POST to the hub as the signed-in user (the WebView's cookies). */
     fun post(o: String, path: String, body: JSONObject, done: (Boolean) -> Unit) {
         val cookies = android.webkit.CookieManager.getInstance().getCookie(o)
-        io.execute {
+        net.execute {
             val ok = runCatching {
                 val c = URL("$o$path").openConnection() as HttpURLConnection
                 c.requestMethod = "POST"

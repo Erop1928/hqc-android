@@ -151,7 +151,7 @@ class MainActivity : AppCompatActivity() {
         Push.shownSession = sessionOf(web.url)
         if (givePending && Agent.service != null) {
             givePending = false
-            givePhone()
+            givePhone(giveCompose)
         }
         if (awaitingSignIn) {
             awaitingSignIn = false
@@ -484,7 +484,11 @@ class MainActivity : AppCompatActivity() {
                 edit.launch(Intent(this@MainActivity, EditorActivity::class.java).setData(uri))
             }
             override fun onCancel() = answer(emptyList())
-        }).also { it.show() }
+            override fun onPhone() {
+                answer(emptyList())
+                givePhone(compose = true)
+            }
+        }, phone = sessionOf(web.url) != null).also { it.show() }
     }
 
     /** The one answer to the page's file picker; nothing picked is an answer too. */
@@ -675,9 +679,14 @@ class MainActivity : AppCompatActivity() {
 
     /** The owner turns the accessibility service on first; back in the app, the phone is given. */
     private var givePending = false
+    private var giveCompose = false
 
-    /** Gives the phone to the session the chat shows (the chat's menu, [AGENT_MENU]). */
-    private fun givePhone() {
+    /**
+     * Gives the phone to the session the chat shows: from the chat's menu ([AGENT_MENU]) the
+     * message goes at once; from the attach panel ([compose]) it goes into the composer, where
+     * the owner writes the task under it and sends both.
+     */
+    private fun givePhone(compose: Boolean = false) {
         val origin = hub.origin ?: return
         val session = sessionOf(web.url) ?: run {
             Toast.makeText(this, R.string.agent_no_session, Toast.LENGTH_LONG).show()
@@ -689,14 +698,16 @@ class MainActivity : AppCompatActivity() {
                 .setMessage(R.string.agent_need_service_text)
                 .setPositiveButton(R.string.agent_open_settings) { _, _ ->
                     givePending = true
+                    giveCompose = compose
                     startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
             return
         }
-        Agent.grant(this, origin, session) { ok ->
-            Toast.makeText(this, if (ok) R.string.agent_given else R.string.agent_give_failed, Toast.LENGTH_LONG).show()
+        Agent.grant(this, origin, session, post = !compose) { ok, text ->
+            if (compose) insertText(text + "\n")
+            else Toast.makeText(this, if (ok) R.string.agent_given else R.string.agent_give_failed, Toast.LENGTH_LONG).show()
         }
     }
 

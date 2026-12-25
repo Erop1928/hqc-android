@@ -46,6 +46,8 @@ class MediaSheet(
     /** The page's darkness, which the panel follows rather than the system's. */
     private val dark: Boolean?,
     private val listener: Listener,
+    /** The chat shows a session: the row offers to give the phone to its agent. */
+    private val phone: Boolean = false,
 ) {
     enum class Access { FULL, PARTIAL, NONE }
 
@@ -57,6 +59,7 @@ class MediaSheet(
         fun onAskAccess()
         fun onEdit(uri: Uri)
         fun onCancel()
+        fun onPhone() {}
     }
 
     private class Media(val uri: Uri, val video: Boolean, val durationMs: Long)
@@ -175,6 +178,7 @@ class MediaSheet(
         source(R.string.video, R.drawable.ic_video, 0xFFF0524F.toInt()) { finish { listener.onCamera(true) } }
         if (clipboardHasMedia) source(R.string.clipboard, R.drawable.ic_paste, 0xFFF5A623.toInt()) { finish { listener.onClipboard() } }
         source(R.string.files, R.drawable.ic_file, 0xFF2BB673.toInt()) { finish { listener.onFiles() } }
+        if (phone) source(R.string.agent_phone, R.drawable.ic_phone, 0xFF8E6CEF.toInt()) { finish { listener.onPhone() } }
         sources = row
         bar.addView(row, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply { setMargins(0, dp(8), 0, dp(8)) })
 

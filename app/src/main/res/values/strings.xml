@@ -52,7 +52,7 @@
     <string name="agent_no_session">Open the chat of the session to give the phone to</string>
     <string name="agent_given">The phone is given to this session</string>
     <string name="agent_give_failed">Could not tell the session: check the connection to the hub</string>
-    <string name="agent_grant_message">[phone] I give you my phone. Take it with phone_attach (code: \"%1$s\"), then phone_screen to see it. If you have no phone_* tools, the phone server was added to the hub after this session started: tell me to restart the session.</string>
+    <string name="agent_grant_message">[phone] I give you my phone. Take it with phone_attach (code: \"%1$s\"), then phone_screen to see it; when the task is done, give it back with phone_release. If you have no phone_* tools, the phone server was added to the hub after this session started: tell me to restart the session.</string>
     <string name="agent_attached">The agent took the phone</string>
     <string name="agent_running">Agent</string>
     <string name="agent_paused">Paused</string>
@@ -67,4 +67,7 @@
     <string name="agent_you">You: %1$s</string>
     <string name="agent_send_failed">Not sent: no link to the hub</string>
     <string name="agent_asks">The agent asks in the chat</string>
+    <string name="agent_phone">Phone</string>
+    <string name="agent_unfold">Show the agent’s card</string>
+    <string name="agent_released">The agent is done and gave the phone back</string>
 </resources>
