@@ -17,8 +17,8 @@ android {
         applicationId = "one.hqc.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.3.1"
+        versionCode = 9
+        versionName = "0.4.2"
     }
 
     buildTypes {
@@ -47,6 +47,7 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.browser:browser:1.9.0")
     implementation("androidx.webkit:webkit:1.14.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.android.material:material:1.13.0")
     implementation(platform("com.google.firebase:firebase-bom:34.6.0"))
     implementation("com.google.firebase:firebase-messaging")
