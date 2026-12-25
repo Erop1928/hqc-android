@@ -84,7 +84,8 @@ Run it in the hub container's network (`network_mode: "service:hqc-hub"`), so th
 at `http://127.0.0.1:8790/mcp` (the hub takes plain http only to a loopback host). The proxy in
 front of the hub routes `/phone/` to port 8791 behind the same sign-in, with the WebSocket upgrade
 and long timeouts, and passes the signed-in identity as `Authorization: Bearer <ID token>`;
-`ALLOWED_EMAILS` (comma-separated) names who may connect a phone. Then hqc's Settings → MCP
+`ALLOWED_EMAILS` (comma-separated) or `ALLOWED_EMAILS_FILE` (one a line, as oauth2-proxy's
+emails file) names who may connect a phone. Then hqc's Settings → MCP
 servers: `phone`, `http://127.0.0.1:8790/mcp`, for the projects that need it; the sessions'
 environment needs `hub_mcp = true`, and a session already running picks the server up after a
 restart.

@@ -7,7 +7,8 @@ Two listeners:
   namespace so the hub reaches it at http://127.0.0.1:8790/mcp and nothing else does.
 * The phone's WebSocket on PHONE_BIND, 0.0.0.0:8791 by default, at /phone/ws. Nginx puts it
   behind the same sign-in as the hub (auth_request) and passes the ID token in
-  `Authorization`; with ALLOWED_EMAILS set, only those accounts may connect.
+  `Authorization`; with ALLOWED_EMAILS (or ALLOWED_EMAILS_FILE) set, only those accounts may
+  connect.
 
 A phone grants itself to one session with a one-time code it posts into that session; the
 agent calls phone_attach(code) and only its MCP session may then drive the phone, until the
@@ -30,6 +31,9 @@ log = logging.getLogger("phone-mcp")
 MCP_BIND = os.environ.get("MCP_BIND", "127.0.0.1:8790")
 PHONE_BIND = os.environ.get("PHONE_BIND", "0.0.0.0:8791")
 ALLOWED_EMAILS = {e.strip().lower() for e in os.environ.get("ALLOWED_EMAILS", "").split(",") if e.strip()}
+if os.environ.get("ALLOWED_EMAILS_FILE"):  # one account a line, as oauth2-proxy's emails file
+    with open(os.environ["ALLOWED_EMAILS_FILE"], encoding="utf-8") as f:
+        ALLOWED_EMAILS |= {e.strip().lower() for e in f if e.strip() and not e.startswith("#")}
 CALL_TIMEOUT = float(os.environ.get("CALL_TIMEOUT", "60"))
 GRANT_TTL = 15 * 60  # a code not used within 15 minutes expires
 PROTOCOL = "2025-06-18"
