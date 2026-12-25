@@ -149,6 +149,10 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         web.onResume()
         Push.shownSession = sessionOf(web.url)
+        if (givePending && Agent.service != null) {
+            givePending = false
+            givePhone()
+        }
         if (awaitingSignIn) {
             awaitingSignIn = false
             val origin = hub.origin ?: return
@@ -308,6 +312,7 @@ class MainActivity : AppCompatActivity() {
                 pageReady = true
                 view.evaluateJavascript(THEME_WATCH, null)
                 view.evaluateJavascript(OPEN_BUTTONS, null)
+                view.evaluateJavascript(AGENT_MENU.replace("__LABEL__", org.json.JSONObject.quote(getString(R.string.agent_give))), null)
                 offerNotices()
                 if (waiting.isNotEmpty()) {
                     val items = ArrayList(waiting)
@@ -668,7 +673,39 @@ class MainActivity : AppCompatActivity() {
     /** Until when the next download is an Open (the app's button, [OPEN_BUTTONS]). */
     @Volatile private var openNextUntil = 0L
 
+    /** The owner turns the accessibility service on first; back in the app, the phone is given. */
+    private var givePending = false
+
+    /** Gives the phone to the session the chat shows (the chat's menu, [AGENT_MENU]). */
+    private fun givePhone() {
+        val origin = hub.origin ?: return
+        val session = sessionOf(web.url) ?: run {
+            Toast.makeText(this, R.string.agent_no_session, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (Agent.service == null) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.agent_need_service)
+                .setMessage(R.string.agent_need_service_text)
+                .setPositiveButton(R.string.agent_open_settings) { _, _ ->
+                    givePending = true
+                    startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+            return
+        }
+        Agent.grant(this, origin, session) { ok ->
+            Toast.makeText(this, if (ok) R.string.agent_given else R.string.agent_give_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
     inner class Bridge {
+        @JavascriptInterface
+        fun givePhone() {
+            runOnUiThread { this@MainActivity.givePhone() }
+        }
+
         /** The app's Open was pressed: the download the page starts next opens the file instead. */
         @JavascriptInterface
         fun openNext() {
@@ -750,6 +787,39 @@ class MainActivity : AppCompatActivity() {
                   open.textContent = 'Open';
                   open.addEventListener('click', () => { window.hqcAndroid.openNext(); download.click(); });
                   row.appendChild(open);
+                }
+              };
+              add();
+              let queued = false;
+              new MutationObserver(() => {
+                if (queued) return;
+                queued = true;
+                requestAnimationFrame(() => { queued = false; add(); });
+              }).observe(document.body, { childList: true, subtree: true });
+            })()
+        """
+
+        /** "Give the phone" in the menu of the chat's More (⋮): the agent of that session gets the
+         *  phone ([Agent]). */
+        private val AGENT_MENU = """
+            (() => {
+              if (window.__hqcAgentMenu) return;
+              window.__hqcAgentMenu = true;
+              const label = __LABEL__;
+              const add = () => {
+                for (const menu of document.querySelectorAll('.menu-box .menu[role="menu"]')) {
+                  if (!menu.parentElement.querySelector(':scope > .btn-more')) continue;
+                  if (menu.querySelector('.hqc-native-phone')) continue;
+                  const item = document.createElement('button');
+                  item.type = 'button';
+                  item.setAttribute('role', 'menuitem');
+                  item.className = 'menu-item hqc-native-phone';
+                  item.textContent = label;
+                  item.addEventListener('click', () => {
+                    menu.parentElement.querySelector(':scope > .btn-more').click();
+                    window.hqcAndroid.givePhone();
+                  });
+                  menu.appendChild(item);
                 }
               };
               add();
