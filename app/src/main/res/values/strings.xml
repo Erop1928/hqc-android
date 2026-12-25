@@ -70,4 +70,16 @@
     <string name="agent_phone">Phone</string>
     <string name="agent_unfold">Show the agent’s card</string>
     <string name="agent_released">The agent is done and gave the phone back</string>
+    <string name="transfers">Downloads and opened files</string>
+    <string name="transfer_preparing">Preparing the download…</string>
+    <string name="transfer_preparing_open">Preparing the file…</string>
+    <string name="transfer_asking_hub">Asking the hub for the link</string>
+    <string name="transfer_downloading">Downloading %1$s</string>
+    <string name="transfer_opening">Opening %1$s</string>
+    <string name="transfer_more">%1$d more</string>
+    <string name="transfer_of">%1$s of %2$s</string>
+    <string name="transfer_per_second">/s</string>
+    <string name="transfer_left">%1$s left</string>
+    <string name="transfer_connecting">Connecting…</string>
+    <string name="transfer_saved">Saved to Downloads, %1$s. Tap to open</string>
 </resources>

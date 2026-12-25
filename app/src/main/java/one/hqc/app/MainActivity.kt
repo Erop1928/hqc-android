@@ -63,6 +63,7 @@ class MainActivity : AppCompatActivity() {
     private var awaitingSignIn = false
     /** The WebView's user agent, read once on the main thread: the WebView may not be touched from another. */
     private var ua = ""
+    private lateinit var transfers: Transfers
     /** Whether the page is dark, from its `theme-color`; null until it says. */
     private var pageDark: Boolean? = null
 
@@ -117,6 +118,7 @@ class MainActivity : AppCompatActivity() {
         web = HubWebView(this)
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
+        transfers = Transfers(this, root) { ua }
         // The page sits between the bars and above the keyboard; the keyboard's height is kept
         // for the media panel, which takes its place.
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
@@ -312,6 +314,7 @@ class MainActivity : AppCompatActivity() {
                 pageReady = true
                 view.evaluateJavascript(THEME_WATCH, null)
                 view.evaluateJavascript(OPEN_BUTTONS, null)
+                view.evaluateJavascript(Transfers.SCRIPT, null)
                 view.evaluateJavascript(AGENT_MENU.replace("__LABEL__", org.json.JSONObject.quote(getString(R.string.agent_give))), null)
                 offerNotices()
                 if (waiting.isNotEmpty()) {
@@ -585,93 +588,12 @@ class MainActivity : AppCompatActivity() {
             openFile(url)
             return
         }
-        io.execute {
-            try {
-                fetch(url, disposition, mime) { name, type, input ->
-                    runOnUiThread { Toast.makeText(this, getString(R.string.downloading, name), Toast.LENGTH_SHORT).show() }
-                    val values = android.content.ContentValues().apply {
-                        put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-                        put(MediaStore.MediaColumns.MIME_TYPE, type)
-                        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                        put(MediaStore.MediaColumns.IS_PENDING, 1)
-                    }
-                    val resolver = contentResolver
-                    val item = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw Exception("Downloads refused the file")
-                    try {
-                        resolver.openOutputStream(item)!!.use { input.copyTo(it) }
-                        resolver.update(item, android.content.ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
-                    } catch (e: Exception) {
-                        resolver.delete(item, null, null)
-                        throw e
-                    }
-                    runOnUiThread { Toast.makeText(this, getString(R.string.saved_to_downloads, name), Toast.LENGTH_LONG).show() }
-                }
-            } catch (e: Exception) {
-                runOnUiThread { Toast.makeText(this, getString(R.string.open_failed, e.message ?: e.toString()), Toast.LENGTH_LONG).show() }
-            }
-        }
-    }
-
-    /** Fetches [url] with the page's cookies on the calling (background) thread and hands its
-     *  name, type and body to [use]. */
-    private fun <T> fetch(url: String, disposition: String?, mime: String?, use: (String, String, java.io.InputStream) -> T): T {
-        val conn = URL(url).openConnection() as HttpURLConnection
-        try {
-            conn.instanceFollowRedirects = true
-            conn.connectTimeout = 20_000
-            conn.readTimeout = 60_000
-            conn.setRequestProperty("User-Agent", ua)
-            CookieManager.getInstance().getCookie(url)?.let { conn.setRequestProperty("Cookie", it) }
-            val status = conn.responseCode
-            if (status !in 200..299) throw Exception("HTTP $status")
-            val type = conn.contentType?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: mime ?: "application/octet-stream"
-            val name = fileName(conn.getHeaderField("Content-Disposition") ?: disposition, url, type)
-            return conn.inputStream.use { use(name, type, it) }
-        } finally {
-            conn.disconnect()
-        }
-    }
-
-    /** The name in `Content-Disposition` (`filename*=UTF-8''…` first), else a guess from the address. */
-    private fun fileName(disposition: String?, url: String, type: String): String {
-        if (disposition != null) {
-            Regex("""filename\*=(?:UTF-8|utf-8)''([^;]+)""").find(disposition)?.let {
-                return java.net.URLDecoder.decode(it.groupValues[1].trim(), "UTF-8").replace('/', '_')
-            }
-            Regex("""filename="?([^";]+)"?""").find(disposition)?.let { return it.groupValues[1].trim().replace('/', '_') }
-        }
-        return URLUtil.guessFileName(url, disposition, type)
+        transfers.save(url, disposition, mime)
     }
 
     /** An attachment the client opens: fetched with the page's cookies and opened in the app for
      *  its type (a PDF in the PDF viewer, a video in the player); an HTML page in the browser. */
-    private fun openFile(url: String) {
-        io.execute {
-            try {
-                val opened = fetch(url, null, null) { name, type, input ->
-                    if (type == "text/html") return@fetch null
-                    val dir = File(cacheDir, "open/${System.currentTimeMillis()}").apply { mkdirs() }
-                    val file = File(dir, name)
-                    file.outputStream().use { input.copyTo(it) }
-                    val shown = type.takeIf { it != "application/octet-stream" }
-                        ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())
-                        ?: "*/*"
-                    Intent(Intent.ACTION_VIEW)
-                        .setDataAndType(FileProvider.getUriForFile(this, "$packageName.files", file), shown)
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                runOnUiThread {
-                    if (opened == null) openBrowser(Uri.parse(url)) else try {
-                        startActivity(Intent.createChooser(opened, getString(R.string.open_with)))
-                    } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(this, R.string.no_app, Toast.LENGTH_SHORT).show()
-                    }
-                }
-            } catch (e: Exception) {
-                runOnUiThread { Toast.makeText(this, getString(R.string.open_failed, e.message ?: e.toString()), Toast.LENGTH_LONG).show() }
-            }
-        }
-    }
+    private fun openFile(url: String) = transfers.open(url)
 
     /** What the page calls: `window.hqcAndroid`. */
     /** Until when the next download is an Open (the app's button, [OPEN_BUTTONS]). */
@@ -715,6 +637,16 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun givePhone() {
             runOnUiThread { this@MainActivity.givePhone() }
+        }
+
+        /** Download or Open was pressed: shown at once, before the page has the link. */
+        @JavascriptInterface
+        fun transferPressed(open: Boolean) = transfers.pressed(open)
+
+        /** A download link of the page, straight from its click. */
+        @JavascriptInterface
+        fun download(url: String) {
+            runOnUiThread { this@MainActivity.download(url, null, null) }
         }
 
         /** The app's Open was pressed: the download the page starts next opens the file instead. */

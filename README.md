@@ -21,6 +21,11 @@ native parts where a browser tab on a phone falls short:
   of the open session, or of the next one opened. Shared text goes into the input as text.
 - **The keyboard's images.** An image or GIF that Gboard inserts (from its clipboard or its
   stickers) becomes an attachment.
+- **Downloads and Open with progress.** A press of Download or Open shows at once (the hub is
+  asked for the link first); the link goes to the app straight from the page's click, without
+  the WebView's own request before it. A strip over the page and a notification show the share
+  done, the size, the speed and the time left, with Cancel; a saved file's notification opens
+  it. An opened file is kept in the cache, so the next Open of it is instant.
 - **Attachments.** Open fetches the file with the page's sign-in and opens it in the app for its
   type (a PDF viewer, the video player); an HTML page opens in the browser. A file the client only
   offers to download (a PDF, a video, an archive) gets an Open of the app's own. Download saves the
